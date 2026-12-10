@@ -11,6 +11,7 @@
   h1{font-size:28px}
   input{width:100%;box-sizing:border-box;font-size:20px;padding:16px;border:2px solid #999;border-radius:12px}
   button{width:100%;font-size:26px;padding:22px;margin-top:16px;border:0;border-radius:16px;background:#1877f2;color:#fff}
+  button:disabled{background:#8ab4f8}
   #msg{font-size:22px;margin-top:24px;min-height:60px}
 </style>
 </head>
@@ -32,21 +33,28 @@ function getKey(){
 async function descargar(){
   const url = $("url").value.trim();
   if(!url) return msg("Pega primero un enlace");
-  msg("Descargando… espera un momento ⏳");
+  msg("Preparando el video… puede tardar unos minutos ⏳ No cierres la app");
   $("go").disabled = true;
   try{
-    const r = await fetch("/api/download", {
+    const r = await fetch("/api/prepare", {
       method:"POST",
       headers:{"Content-Type":"application/json","X-Key":getKey()},
       body: JSON.stringify({url})
     });
     if(r.status === 401){ localStorage.removeItem("key"); throw new Error("Clave incorrecta"); }
-    if(!r.ok) throw new Error((await r.json()).error);
+    if(r.status === 429) throw new Error("Demasiadas descargas, prueba más tarde");
+    let data = {};
+    try{ data = await r.json(); }catch(_){}
+    if(!r.ok) throw new Error(data.error || "Error del servidor");
+
+    // El navegador descarga el archivo directamente (sin cargarlo en memoria)
     const a = document.createElement("a");
-    a.href = URL.createObjectURL(await r.blob());
+    a.href = "/api/file/" + data.token;
     a.download = "video-" + Date.now() + ".mp4";
+    document.body.appendChild(a);
     a.click();
-    msg("✅ ¡Listo! Búscalo en Descargas");
+    a.remove();
+    msg("✅ ¡Listo! Mira la descarga en tu móvil");
   }catch(e){ msg("❌ " + e.message); }
   $("go").disabled = false;
 }
