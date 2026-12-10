@@ -18,7 +18,9 @@ MAX_MB = int(os.environ.get("MAX_MB", "500"))    # tamaño máximo en MB
 MAX_MIN = int(os.environ.get("MAX_MIN", "30"))   # duración máxima en minutos
 TTL = 15 * 60                                    # los archivos se borran a los 15 min
 
-FB_RE = re.compile(r"https?://([\w-]+\.)*(facebook\.com|fb\.watch|fb\.com)/", re.I)
+FB_RE = re.compile(
+    r"https?://([\w-]+\.)*(facebook\.com|fb\.watch|fb\.com|instagram\.com|instagr\.am)/", re.I
+)
 
 BASE = tempfile.mkdtemp(prefix="paappa-")
 JOBS = {}  # token -> (carpeta, ruta, caducidad)
@@ -46,7 +48,7 @@ def prepare():
         abort(401)
     url = (request.get_json(silent=True) or {}).get("url", "")
     if not FB_RE.match(url):
-        return jsonify(error="Ese enlace no parece de Facebook"), 400
+        return jsonify(error="Ese enlace no parece de Facebook ni de Instagram"), 400
 
     limpiar()
     carpeta = tempfile.mkdtemp(dir=BASE)
